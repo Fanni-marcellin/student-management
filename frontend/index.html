@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/img/logos_eni.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Contrôle présence — gestion des étudiants, enseignants, présences, absences et retards." />
+    <meta name="theme-color" content="#4f46e5" />
+    <title>Controle présence ENI</title>
+    <script>
+      // Applique le mode sombre avant le premier rendu pour éviter un flash blanc.
+      try {
+        var m = localStorage.getItem('theme-mode') || 'system';
+        if (m === 'dark' || (m === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

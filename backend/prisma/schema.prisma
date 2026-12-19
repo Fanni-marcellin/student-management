@@ -1,0 +1,158 @@
+// Schéma Prisma — MongoDB
+// Après modification : `npm run db:push` (Prisma Migrate n'existe pas pour MongoDB).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum Niveau {
+  L1
+  L2
+  L3
+  M1
+  M2
+}
+
+/// Photo stockée directement en base (le disque de Railway est éphémère).
+model Image {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  data        Bytes
+  contentType String
+  createdAt   DateTime @default(now())
+}
+
+model HeureEntree {
+  id     String @id @default(auto()) @map("_id") @db.ObjectId
+  /// compte propriétaire (isolation des données par utilisateur)
+  ownerId String? @db.ObjectId
+  niveau Niveau
+  heure  String
+
+  @@unique([ownerId, niveau])
+  @@index([ownerId])
+
+  @@map("heures_entree")
+}
+
+model Etudiant {
+  id                String     @id @default(auto()) @map("_id") @db.ObjectId
+  /// compte propriétaire (isolation des données par utilisateur)
+  ownerId String? @db.ObjectId
+  numeroInscription String
+  /// identifiant d'une `Image`
+  photo             String?
+  nomComplet        String
+  cin               String
+  niveau            Niveau
+  email             String
+  telephone         String
+  presences         Presence[]
+  retards           Retard[]
+  absences          Absence[]
+
+  @@unique([ownerId, numeroInscription])
+  @@unique([ownerId, cin])
+  @@unique([ownerId, email])
+  @@index([ownerId])
+}
+
+model Enseignant {
+  id           String        @id @default(auto()) @map("_id") @db.ObjectId
+  /// compte propriétaire (isolation des données par utilisateur)
+  ownerId String? @db.ObjectId
+  numeroEns    String
+  nomComplet   String
+  adresse      String        @default("")
+  email        String
+  telephone    String
+  /// identifiant d'une `Image`
+  photo        String?
+  cahierTextes CahierTexte[]
+
+  @@unique([ownerId, numeroEns])
+  @@unique([ownerId, email])
+  @@index([ownerId])
+}
+
+model Presence {
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
+  /// compte propriétaire (isolation des données par utilisateur)
+  ownerId String? @db.ObjectId
+  date       DateTime?
+  matiere    String?
+  statut     String?   @default("NULL")
+  niveau     Niveau
+  etudiant   Etudiant  @relation(fields: [etudiantId], references: [id])
+  etudiantId String    @db.ObjectId
+
+  @@index([ownerId])
+}
+
+model Retard {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  /// compte propriétaire (isolation des données par utilisateur)
+  ownerId String? @db.ObjectId
+  date           DateTime
+  etudiant       Etudiant @relation(fields: [etudiantId], references: [id])
+  etudiantId     String   @db.ObjectId
+  niveau         Niveau
+  matiere        String
+  heureArrivee   DateTime
+  minutesRetard  Int?
+  motif          String?
+
+  @@index([ownerId])
+}
+
+model Absence {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  /// compte propriétaire (isolation des données par utilisateur)
+  ownerId String? @db.ObjectId
+  date       DateTime
+  matiere    String
+  etudiant   Etudiant @relation(fields: [etudiantId], references: [id])
+  etudiantId String   @db.ObjectId
+  niveau     Niveau
+
+  @@index([ownerId])
+}
+
+model CahierTexte {
+  id                   String      @id @default(auto()) @map("_id") @db.ObjectId
+  /// compte propriétaire (isolation des données par utilisateur)
+  ownerId String? @db.ObjectId
+  date                 DateTime
+  niveau               Niveau
+  heures               String
+  matiere              String
+  contenu              String
+  signature            String
+  enseignant           Enseignant? @relation(fields: [enseignantId], references: [id])
+  enseignantId         String?     @db.ObjectId
+  nomCompletEnseignant String?
+
+  @@index([ownerId])
+}
+
+model User {
+  id                 String    @id @default(auto()) @map("_id") @db.ObjectId
+  nom                String
+  prenom             String
+  email              String    @unique
+  password           String
+  role               String    @default("admin")
+  telephone          String?
+  /// identifiant d'une `Image`
+  photo              String?
+  createdAt          DateTime  @default(now())
+  lastLoginAt        DateTime?
+  passwordChangedAt  DateTime?
+  /// SHA-256 du jeton de réinitialisation (le jeton en clair n'est jamais stocké)
+  resetTokenHash     String?
+  resetTokenExpires  DateTime?
+}
