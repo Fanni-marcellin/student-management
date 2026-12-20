@@ -4,7 +4,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://REMPLACEZ-PAR-VOTRE-APP.up.railway.app/api/:path*"
+      "destination": "https://student-management-production-3fde6661.up.railway.app/api/:path*"
     },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
